@@ -4,12 +4,13 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this repo is
 
-This is a **template** (GitHub "template repository"), not a running service. It is
-stamped into `svc-<name>` repos that each describe **one service's deployment** as
-Docker Compose, deployed from git by [Dokploy](https://dokploy.com). There is no
-application source here — only the deployment blueprint (`docker-compose.yml`,
-optional `Dockerfile` + `config/`, `.env.example`). When working in a stamped
-`svc-*` repo, the job is to fill in the `TODO`s, not to write app code.
+This is the **static-site blueprint** (`svc-static`) — a deployment blueprint, not
+an application. It serves the contents of `site/` (`HTML/CSS/JS/img`) with
+`nginx:alpine`, **baked into the image at build time** via the `Dockerfile`, and is
+deployed from git by [Dokploy](https://dokploy.com) behind Traefik (HTTPS). It is
+meant to be **copied per tiny site**: drop files in `site/`, push, deploy. A basic
+static site needs **no env vars or secrets**, so there is no `.env.example`. When
+working here, the job is to edit `site/` content — not to write app code.
 
 ## Architecture: the two-layer model
 
