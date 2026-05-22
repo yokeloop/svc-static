@@ -8,9 +8,10 @@ This is the **static-site blueprint** (`svc-static`) — a deployment blueprint,
 an application. It serves the contents of `site/` (`HTML/CSS/JS/img`) with
 `nginx:alpine`, **baked into the image at build time** via the `Dockerfile`, and is
 deployed from git by [Dokploy](https://dokploy.com) behind Traefik (HTTPS). It is
-meant to be **copied per tiny site**: drop files in `site/`, push, deploy. A basic
-static site needs **no env vars or secrets**, so there is no `.env.example`. When
-working here, the job is to edit `site/` content — not to write app code.
+meant to be **copied per tiny site**: drop files in `site/`, push, deploy. It needs
+**no secrets** — only the routing vars `SERVICE_DOMAIN` / `SERVICE_NAME` (see
+`.env.example`), set in Dokploy. When working here, the job is to edit `site/`
+content — not to write app code.
 
 ## Architecture: the two-layer model
 
@@ -32,8 +33,9 @@ crossing that seam; real values never enter git.
 
 - **No `ports:` anywhere.** Dokploy publishes container ports straight past the
   host firewall, so any `ports:` mapping becomes internet-facing. Expose a service
-  by putting its `expose:` port into Dokploy → Domains (Traefik routes to it). This
-  is the most consequential rule — a stray `ports:` silently opens the box.
+  with **Traefik labels** (see `docker-compose.yml`) whose host is `${SERVICE_DOMAIN}`
+  — Dokploy does **not** auto-wire Compose, so its Domains tab alone does nothing
+  here. This is the most consequential rule — a stray `ports:` silently opens the box.
 - **Pin image tags** — never `:latest`. Reproducible across machines and over time.
 - **Nothing machine-specific in git** — no domains, secret values, or machine
   names. If it varies per deployment, it comes from `${VAR}` set in Dokploy.
