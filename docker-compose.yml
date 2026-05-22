@@ -1,71 +1,23 @@
-# ─────────────────────────────────────────────────────────────────────────────
-# <SERVICE> — deployment blueprint, deployed from git via Dokploy.
-#
-# Keep these rules — they are what make the blueprint portable & safe:
-#   • NO host ports. Dokploy publishes container ports straight past the host
-#     firewall, so anything you `ports:`-publish becomes public. Expose the app
-#     through the Dokploy → Domains tab (Traefik) instead.
-#   • Pin image tags (never :latest) so deploys are reproducible across machines.
-#   • Everything machine-specific (domain, secrets, limits) comes from env set in
-#     Dokploy, not from this file. Reference it as ${VAR}.
-#   • Secrets never live in git — document their names in .env.example only.
-# ─────────────────────────────────────────────────────────────────────────────
-
+# svc-static — static site (HTML/CSS/JS/img) baked into nginx, served via Traefik.
+# No host ports: expose 80 and route through Dokploy → Domains. Pin images.
 services:
   app:
-    # TODO: pin a real image + version. Or switch to `build: .` to bake config/.
-    image: REPLACE_ME/IMAGE:1.0.0
-    # build: .              # use instead of `image:` to build the local Dockerfile
+    build: .
     restart: unless-stopped
-
-    # Container port the app listens on — put THIS number in Dokploy → Domains.
-    # Stays on the docker network only; never add a `ports:` mapping here.
     expose:
-      - "8080"              # TODO: set to your app's port
-
-    environment:
-      # TODO: map the vars your service needs; values come from Dokploy → Environment.
-      EXAMPLE_VAR: ${EXAMPLE_VAR}
-      # SECRET_TOKEN: ${SECRET_TOKEN}
-
-    # Host has no swap — cap memory so a spike can't OOM the box. TODO: tune.
+      - "80"                 # put 80 in Dokploy → Domains; never add `ports:`
     deploy:
       resources:
         limits:
-          memory: 512M
-
-    # TODO: a real healthcheck lets Dokploy/Traefik know the app is ready.
-    # healthcheck:
-    #   test: ["CMD", "curl", "-fsS", "http://localhost:8080/health"]
-    #   interval: 30s
-    #   timeout: 5s
-    #   retries: 5
-
+          memory: 64M        # nginx static is tiny; host has no swap
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO /dev/null http://localhost/ || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
     networks:
-      - dokploy-network    # required: lets Traefik reach this service
-      # - internal         # uncomment if you add the private db below
-
-  # ── Optional private datastore (uncomment + adapt) ──────────────────────────
-  # db:
-  #   image: postgres:16.4          # pin it
-  #   restart: unless-stopped
-  #   environment:
-  #     POSTGRES_USER: ${POSTGRES_USER}
-  #     POSTGRES_DB: ${POSTGRES_DB}
-  #     POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
-  #   volumes:
-  #     - db-data:/var/lib/postgresql/data
-  #   networks:
-  #     - internal                  # NOT on dokploy-network → unreachable by Traefik
-  #   deploy:
-  #     resources:
-  #       limits:
-  #         memory: 1G
-
-# volumes:
-#   db-data:
+      - dokploy-network
 
 networks:
   dokploy-network:
-    external: true                  # created by Dokploy — do not redefine
-  # internal:                       # uncomment alongside the db service
+    external: true           # created by Dokploy — do not redefine
